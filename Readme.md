@@ -8,3 +8,4 @@ docker run -d \ --name sqlexpress \ -e ACCEPT_EULA=Y \ -e SA_PASSWORD="Vb@n^Uu_5
 ✔ Each column lists that table’s fields vertically
 ✔ Objects must appear as multi-line cells inside that column
 ✔ Exactly like your screenshot
+Attach screenshot
