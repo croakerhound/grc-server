@@ -1,0 +1,24 @@
+version: '2'
+services:
+  bdocron:
+    build: ./
+    external_links:
+      - sqlexpress
+    restart: unless-stopped
+    hostname: bdo-cron
+    volumes:
+      - /opt/logs/cron:/var/logs
+    environment:
+      PORT: 5000
+      DB_USER: sa
+      DB_PWD: Vb@n^Uu_5VztMXT&
+      DB_SERVER: sqlexpress
+      DB_DBNAME: bdogrc
+      REDISCLOUD_URL: redis://none:none@redis
+      NODE_ENV: production
+      API_URL: http://bdoapi:5000/api/v1
+    networks:
+      - bdo
+networks:
+  bdo:
+    external: true

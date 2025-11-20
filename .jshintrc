@@ -1,0 +1,14 @@
+{
+  "esversion": 6,
+  "camelcase": false,
+  "curly": true,
+  "freeze": true,
+  "indent": 2,
+  "quotmark": "true",
+  "maxlen": 120,
+  "eqnull": true,
+  "funcscope": true,
+  "node": true,
+  "strict": false,
+  "predef": [ "-Promise" ]
+}

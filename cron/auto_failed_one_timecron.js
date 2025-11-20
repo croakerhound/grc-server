@@ -1,0 +1,83 @@
+/* eslint-disable */
+/* 	process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"; // Avoids DEPTH_ZERO_SELF_SIGNED_CERT error for self-signed certs
+	var request = require("request"),
+	config = require('./config'),
+	express = require('express');
+    var date = new Date();
+	var year = date.getFullYear();
+	var month = date.getMonth()+1;
+	var dt = date.getDate();
+	if (dt < 10) {
+	  dt = '0' + dt;
+	}
+	if (month < 10) {
+	  month = '0' + month;
+	}
+	date    =year+'_' + month + '_'+dt;
+	
+	var logger = require('logger').createLogger(); 
+	logger = require('logger').createLogger(config.LOG_FILE_URL+'autofailed_one_time_'+date+'.log');
+	var forEach = require('async-foreach').forEach;
+	var nodemailer = require('nodemailer');
+	var postData = {
+		"secretparam": config.secretparam,
+	};
+	
+    var  url = config.url;
+	var opt = {
+		body: postData,
+		json: true,
+		url: url+ '/autofailed_one_time'
+	};
+	request.post(opt, function (err, resp, body) {
+		
+		forEach(body[0].details, function(details, index, arr) {
+			var done = this.async();
+			(function addItem(details2) {
+				cntrlassmentMail(details2,body[0].emailtemplatedetails,'autofailed_one_time','autofailed_one_time',function (count){	
+					if(count){
+						done();
+					}
+				});
+			})(details);
+				
+			}, function(notAborted, arr) {
+				console.log("completedonetime");
+
+		});
+		
+	});
+	function cntrlassmentMail(body,emailtemplatedetails,type,type_id,cb){
+		var content = emailtemplatedetails.description;
+		content = content.replace("[control_ref]",body.referenceno);
+		content = content.replace("[title]",body.title);
+		content = content.replace("[name]",body.firstname);
+		var output=[];
+		
+		var transporter = nodemailer.createTransport(config.smtp_setting);
+		var subject = emailtemplatedetails.subject;
+		var mailOptions = {
+			from: config.from_email, // sender address 
+			to: body.email,// list of receivers 
+			subject: subject, // Subject line 
+			html: content // html body 
+		};
+		
+		
+		transporter.sendMail(mailOptions, function(error, info){
+			if(error){
+				console.log("errorhhhhhhhh",error);
+				logger.info('Email:', body.email, 'Time:',new Date(),'Success:','false','Type:',type,'Details:',body);
+				return cb(output);
+			}
+			else{
+				console.log('Message sent: ' + 'success');
+				logger.info('Email:', body.email, 'Time:',new Date(),'Success:','true','Type:',type,'Details:',body);
+				return cb(output);
+			}
+		});
+		
+	}
+
+	
+ */

@@ -1,0 +1,30 @@
+version: '2'
+services:
+  bdoapi:
+    build: ./
+#    ports:
+#      - "9000:5000"
+    external_links:
+      - sqlexpress
+    restart: unless-stopped
+    hostname: bdo-api
+    volumes:
+      - /opt/files:/src/public/files
+      - /opt/logs:/src/logs
+    environment:
+      PORT: 5000
+      DB_USER: sa
+      DB_PWD: Vb@n^Uu_5VztMXT&
+      DB_SERVER: sqlexpress
+      DB_DBNAME: bdogrc
+      REDISCLOUD_URL: redis://none:none@redis
+      NODE_ENV: production
+      FILE_UPLOAD_PATH: /src/public/files/
+      TO_EMAIL: 'chaitan.purmessur@bdo.mu'
+      LOG_PATH: /src/logs/
+    networks:
+      - bdo
+networks:
+  bdo:
+    external: true
+

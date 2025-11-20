@@ -1,0 +1,18 @@
+20 2 * * * root /src/internal_audit.sh
+30 0 * * * root /src/bdo_schedule.sh
+5 1 * * * root  /src/bdo_action.sh
+0 2 * * * root /src/control_status.sh
+30 2 * * 1 root /src/linkwith_erm.sh
+0 3 * * * root /src/cm_controlstatus.sh
+30 3 * * * root /src/cm_scheduler.sh
+30 03 30 Mar,Jun,Sep,Dec * root /src/cmcompliancestatus.sh
+45 3 * * * root /src/internalauditfollowcron.sh
+45 2 * * * root /src/linkwithermcron.sh
+15 3 * * * root /src/issuenow_controlstatuscron.sh
+45 23 * * * root /src/riskreviewstatusclearing.sh
+15 03 * * * root /src/riskreviewfrequency.sh
+25 03 * * * root /src/bcm_validation.sh
+0 1 * * *  /src/soc_controlstatuscron.sh
+30 2 * * * /src/soc_schedulercron.sh
+5 3 * * * /src/aml_know_your_customercron.sh
+

@@ -1,0 +1,18 @@
+20 2 * * *  /src/internal_audit.sh >> /var/log/cron.log 2>&1
+30 0 * * *  /src/bdo_schedule.sh >> /var/log/cron.log 2>&1
+5 1 * * *   /src/bdo_action.sh >> /var/log/cron.log 2>&1 
+0 2 * * *  /src/control_status.sh >> /var/log/cron.log 2>&1
+30 2 * * 1  /src/linkwith_erm.sh >> /var/log/cron.log 2>&1
+0 3 * * *  /src/cm_controlstatus.sh >> /var/log/cron.log 2>&1
+30 3 * * *  /src/cm_scheduler.sh >> /var/log/cron.log 2>&1
+30 03 30 Mar,Jun,Sep,Dec *  /src/cmcompliancestatus.sh >> /var/log/cron.log 2>&1
+45 3 * * *  /src/internalauditfollowcron.sh >> /var/log/cron.log 2>&1
+45 2 * * *  /src/linkwithermcron.sh >> /var/log/cron.log 2>&1
+15 3 * * *  /src/issuenow_controlstatuscron.sh >> /var/log/cron.log 2>&1
+45 23 * * * /src/riskreviewstatusclearing.sh >> /var/log/cron.log 2>&1
+15 03 * * * /src/riskreviewfrequency.sh >> /var/log/cron.log 2>&1
+25 03 * * *  /src/bcm_validation.sh  >> /var/log/cron.log 2>&1 
+0 1 * * *  /src/soc_controlstatuscron.sh >> /var/log/cron.log 2>&1
+30 2 * * * /src/soc_schedulercron.sh >> /var/log/cron.log 2>&1
+5 3 * * * /src/aml_know_your_customercron.sh >> /var/log/cron.log 2>&1
+
