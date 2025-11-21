@@ -1,0 +1,9 @@
+"ER Diagram PROMPT"
+"ALSO Use the Model JS files"
+
+Create a Mermaid ER diagram from the following CSV data. Follow these specific requirements:
+
+Only include columns that are explicitly listed in the CSV data - do not add extra columns
+Mark Primary Keys as PK and Foreign Keys as FK
+For Foreign Key columns, show the referenced table name in quotes after FK (e.g., FK "tablename")
+Include appropriate relationships between tables
