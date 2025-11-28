@@ -4,6 +4,4 @@ repository/
 uploads/
 Procfile
 index.js
-
-
-
+config/
