@@ -1,87 +1,48 @@
 "use strict";
-var session = require("express-session"),
-  cookieParser = require("cookie-parser"),
-  bodyParser = require("body-parser"),
-  express = require("express"),
-  app = express(),
-  url = require("url"),
-  redis = require("redis"),
-  //modified
-  RedisStore = require("connect-redis")(session),
-  sessionStore,
-  signature = require("cookie-signature"),
-  //supertest =require('supertest'),
 
-  client,
-  redisUrl,
-  redisAuth;
+var session = require("express-session");
+var cookieParser = require("cookie-parser");
+var bodyParser = require("body-parser");
+var express = require("express");
+var app = express();
+var url = require("url");
+var redis = require("redis");
+var RedisStore = require("connect-redis")(session);
+var signature = require("cookie-signature");
 var Raven = require("raven");
-var env = process.env.NODE_ENV || "local";
 var config = require("./config");
 var path = require("path");
-var server = require("http").createServer(app);
+var http = require("http");
+var server = http.createServer(app);
 
-//Raven configure
+var env = process.env.NODE_ENV || "development";
+console.log("ENV:", env);
 
-if (env == "production") {
+// --- SENTRY ---
+if (env === "production") {
   Raven.config(
     "https://d5bb20a6925d4dd8b2a9cf8d3b722756@o494445.ingest.sentry.io/5783881",
-    {
-      tags: {
-        application: "bdo-api",
-      },
-      environment: env,
-    },
+    { tags: { application: "bdo-api" }, environment: env },
   ).install();
 }
-//log error
+
+// --- ERROR HANDLERS ---
 function logErrors(err, req, res, next) {
-  console.log("logError");
   console.error(err);
-  //http://en.wikipedia.org/wiki/List_of_HTTP_status_codes
-  if (err.stack) {
-    console.error(err.stack);
-  }
+  if (err.stack) console.error(err.stack);
   next(err);
 }
-
-//error
-function getErrorCode(err) {
-  return 405;
-}
-
-// Client error handler
 function clientErrorHandler(err, req, res, next) {
-  console.log("clientErrorHandler");
-
   res.set("Connection", "close");
-  var d = {
+  res.status(200).send({
     status: err.status,
-    info: err.message || "Something went really wrong!!!",
+    info: err.message || "Something went wrong!",
     code: err.code || 400,
-  };
-  if (err.data) {
-    d.data = err.data;
-  }
-
-  if (env == process.env.NODE_ENV) {
-    Raven.captureException(err, function (sendErr, eventId) {
-      //This callback fires once the report has been sent to Sentry
-      if (sendErr) {
-        console.error("Failed to send captured exception to Sentry");
-      } else {
-        console.log("Captured exception and send to Sentry successfully");
-        Raven.captureMessage(err.message, function (err2, eventId2) {
-          //// The message has now been sent to Sentry
-        });
-      }
-    });
-  }
-
-  res.status(200).send(d);
+    data: err.data || null,
+  });
 }
 
-//To handle requests from valid domains.
+// --- CORS ---
 var allowCrossDomain = function (req, res, next) {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET,PUT,POST,DELETE,OPTIONS");
@@ -91,7 +52,6 @@ var allowCrossDomain = function (req, res, next) {
   );
   res.header("X-Frame-Options", "DENY");
   res.header("X-Content-Type-Options", "nosniff");
-  //res.header('cache-control', 'no-cache, no-store, must-revalidate'),
   res.header("cache-control", "no-cache");
   res.header("X-XSS-Protection", "1");
   next();
@@ -99,56 +59,88 @@ var allowCrossDomain = function (req, res, next) {
 
 app.use(bodyParser.json({ limit: "50mb" }));
 app.use(bodyParser.urlencoded({ limit: "50mb", extended: true }));
-
-//Authorization check for Request Header
-var authHeader = function (req, res, next) {
-  var sessionHeader = req.headers.sessionid;
-  req.cookies.sessionID = "";
-
-  if (sessionHeader) {
-    req.cookies.sessionID = decodeURIComponent(sessionHeader);
-  }
-
-  next();
-};
-
-//set env
-env = app.get("env") || "dev";
-console.log("env", env);
-
-//settings for development env
-if (env == "development" || env == "production") {
-  console.log("development", env);
-  redisUrl = url.parse(config.REDISCLOUD_URL);
-  redisAuth = redisUrl.auth.split(":");
-  app.set("redisHost", redisUrl.hostname);
-  app.set("redisPort", redisUrl.port);
-  app.set("redisDb", redisAuth[0]);
-  app.set("redisPass", redisAuth[1]);
-
-  client = redis.createClient(app.get("redisPort"), app.get("redisHost"));
-  client.auth(app.get("redisPass"), function () {
-    console.log("Connected!*****");
-    app.set("client", client);
-  });
-  app.set("client", client);
-  app.use(allowCrossDomain);
-}
-
-// use cookie
 app.use(cookieParser());
+app.use(allowCrossDomain);
 
-//use auth header
-app.use(authHeader);
-
-//set session store
-sessionStore = new RedisStore({
-  host: app.get("redisHost") || "localhost",
-  port: app.get("redisPort"),
-  pass: app.get("redisPass"),
+// --- SESSION HEADER ---
+app.use(function (req, res, next) {
+  var sessionHeader = req.headers.sessionid;
+  req.cookies.sessionID = sessionHeader
+    ? decodeURIComponent(sessionHeader)
+    : "";
+  next();
 });
 
-//app.set('trust proxy', 0) // trust first proxy
+// ==========================
+//   REDIS INITIALIZATION
+// ==========================
+let redisHost, redisPort, redisPass, redisDb;
+
+// CASE 1: REDISCLOUD_URL provided
+if (config.REDISCLOUD_URL) {
+  const parsed = url.parse(config.REDISCLOUD_URL);
+
+  redisHost = parsed.hostname;
+  redisPort = parsed.port || 6379;
+
+  // extract ":password"
+  if (parsed.auth && parsed.auth.includes(":")) {
+    redisPass = parsed.auth.split(":")[1]; // password only
+  }
+
+  // extract db from /0 or /1 at end
+  if (parsed.pathname && parsed.pathname.length > 1) {
+    redisDb = parseInt(parsed.pathname.substring(1)) || 0;
+  } else {
+    redisDb = 0;
+  }
+}
+// CASE 2: Local docker redis (DEFAULT)
+else {
+  redisHost = process.env.REDIS_HOST || config.REDIS_HOST || "localhost";
+  redisPort = process.env.REDIS_PORT || config.REDIS_PORT || 6379;
+  redisPass = process.env.REDIS_PASSWORD || config.REDIS_PASSWORD || null;
+  redisDb = process.env.REDIS_DB || config.REDIS_DB || 0;
+}
+
+console.log("Using Redis:", { redisHost, redisPort, redisDb });
+
+// --- Create Redis client (OLD v2 syntax) ---
+var client = redis.createClient(redisPort, redisHost);
+
+// Add AUTH if password exists
+if (redisPass) {
+  client.auth(redisPass, function (err) {
+    if (err) console.error("Redis auth error:", err);
+    else console.log("Redis AUTH ok");
+  });
+}
+
+// Select DB index
+client.select(redisDb, function (err) {
+  if (err) console.error("Redis DB select error:", err);
+  else console.log("Redis DB", redisDb, "selected");
+});
+
+client.on("error", function (err) {
+  console.error("REDIS ERROR:", err);
+});
+
+client.on("connect", function () {
+  console.log("Redis connected ✔");
+});
+
+// --- Session store ---
+var sessionStore = new RedisStore({
+  client: client,
+  host: redisHost,
+  port: redisPort,
+  pass: redisPass,
+  db: redisDb,
+  prefix: "sess:",
+});
+
+// --- express-session ---
 app.use(
   session({
     secret: config.token_salt,
@@ -157,42 +149,20 @@ app.use(
     resave: false,
     saveUninitialized: false,
     store: sessionStore,
-    maxAge: config.maxAge, // 30 mins
-    cookie: {
-      maxAge: config.maxAge, // 30 mins
-    },
+    cookie: { maxAge: config.maxAge },
   }),
 );
 
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(bodyParser.json());
-
+// --- ROUTES ---
 require("./routes")(app);
+
+// --- ERRORS ---
 app.use(logErrors);
 app.use(clientErrorHandler);
 
+// --- START SERVER ---
 var port = process.env.PORT || 5556;
 server.listen(port);
-console.log("listening on: " + port);
+console.log("Listening on port:", port);
 
-module.exports = {
-  server: server,
-  //  api : api,
-  app: app,
-};
-
-//export module
-//module.exports = app;
-
-process.on("uncaughtException", function (err) {
-  //log the error
-  console.error(err);
-  console.log("uncaughtException ***", err);
-  //sessionStore.client.quit();
-  //client.quit();
-  //let's tell our master we need to be disconnected
-  //in a worker process, this will signal the master that something is wrong
-  //the master will immediately spawn a new worker
-  //and the master will disconnect our server, allowing all existing traffic to end naturally
-  //but not allowing this process to accept any new traffic
-});
+module.exports = { server, app };
