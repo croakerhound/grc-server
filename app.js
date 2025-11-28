@@ -18,6 +18,31 @@ var server = http.createServer(app);
 var env = process.env.NODE_ENV || "development";
 console.log("ENV:", env);
 
+const { Connection } = require("tedious");
+
+const testConn = new Connection({
+  userName: config.DB_USER,
+  password: config.DB_PWD,
+  server: config.DB_SERVER,
+  options: {
+    database: config.DB_DBNAME,
+    encrypt: false,
+    trustServerCertificate: true,
+  },
+});
+
+console.log("Testing MSSQL connection...");
+
+testConn.on("connect", function (err) {
+  if (err) {
+    console.error("❌ MSSQL connection FAILED");
+    console.error("Reason:", err);
+  } else {
+    console.log("✔ MSSQL connected successfully");
+  }
+  testConn.close();
+});
+
 // --- SENTRY ---
 if (env === "production") {
   Raven.config(
