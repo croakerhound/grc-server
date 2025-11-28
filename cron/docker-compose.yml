@@ -1,9 +1,9 @@
-version: '2'
+version: "2"
 services:
   bdocron:
     build: ./
     external_links:
-      - sqlexpress
+      - sqlexpresshttps://docs.nestjs.com/assets/Pipe_1.png
     restart: unless-stopped
     hostname: bdo-cron
     volumes:

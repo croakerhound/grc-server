@@ -10,7 +10,8 @@
     "lint:fix": "./node_modules/.bin/eslint --ignore-path .eslintignore . --fix",
     "test": "node_modules/.bin/mocha tests -R spec -t 30s",
     "lint:init": "./node_modules/.bin/eslint --init",
-    "validate": "npm ls"
+    "validate": "npm ls",
+    "dev": "node app.js"
   },
   "husky": {
     "hooks": {
