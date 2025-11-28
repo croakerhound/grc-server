@@ -2,10 +2,15 @@ Docker cmnd
 
 <!--docker run -d \ --name sqlexpress \ -e ACCEPT_EULA=Y \ -e SA_PASSWORD="Vb@n^Uu_5VztMXT&" \ -p 1433:1433 \ mcr.microsoft.com/mssql/server:2019-latest-->
 
-docker run -e ACCEPT_EULA=Y -e SA_PASSWORD="Vb@n^Uu_5VztMXT&" \
+<!--docker run -e ACCEPT_EULA=Y -e SA_PASSWORD="Vb@n^Uu_5VztMXT&" \
   -p 1433:1433 \
   --name sqlexpress \
-  mcr.microsoft.com/mssql/server:2017-latest
+  mcr.microsoft.com/mssql/server:2017-latest-->
+  
+  docker run -e ACCEPT_EULA=Y -e 'SA_PASSWORD=Vb@n^Uu_5VztMXT&' \
+    -p 1433:1433 \
+    --name sqlexpress \
+    mcr.microsoft.com/mssql/server:2017-latest
 
 <!--GPT-->
 I will paste one or more JavaScript model files. Each model contains functions like:
