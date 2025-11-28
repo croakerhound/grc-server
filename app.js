@@ -17,7 +17,7 @@ var http = require("http");
 var server = http.createServer(app);
 
 var env = process.env.NODE_ENV || "development";
-console.log("ENV:", env);
+console.log("DEBUG CONFIG:", config.connectionConfig);
 
 // --- SENTRY ---
 if (env === "production") {
