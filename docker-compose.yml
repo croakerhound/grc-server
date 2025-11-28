@@ -1,36 +1,55 @@
+version: "3.9"
 services:
-  bdoapi:
-    container_name: bdoapi
-    build: ./
-    restart: unless-stopped
-    hostname: bdo-api
-    ports:
-      - "9001:5000"
-
-    # SQL container you are linking to
-    external_links:
-      - sqlexpress
-
-    # Use HOME dir so Docker Desktop accepts it
-    volumes:
-      - ${HOME}/bdo-files:/src/public/files
-      - ${HOME}/bdo-logs:/src/logs
-
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2017-latest
+    container_name: mssql2017
     environment:
-      PORT: 5000
-      DB_USER: sa
-      DB_PWD: "Vb@n^Uu_5VztMXT&"
-      DB_SERVER: sqlexpress
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "pass@123"
+      # MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+      - ./init-db.sh:/init-db.sh
+    restart: always
+    command: >
+      bash -c "
+      /opt/mssql/bin/sqlservr &
+      sleep 30s &&
+      /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P pass@123 -Q 'CREATE DATABASE bdogrc' &&
+      wait
+      "
+  redis:
+    image: redis:3.2
+    container_name: redis32
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+  app:
+    image: node:10.24.1
+    container_name: node10-app
+    working_dir: /usr/src/app
+    volumes:
+      - ./:/usr/src/app
+    command: ["npm", "run", "dev"]
+    depends_on:
+      - mssql
+      - redis
+    ports:
+      - "5556:5556"
+    environment:
+      DB_USER: "sa"
+      DB_PWD: pass@123
+      DB_SERVER: mssql
       DB_DBNAME: bdogrc
-      REDISCLOUD_URL: redis://none:none@redis
-      NODE_ENV: production
-      FILE_UPLOAD_PATH: /src/public/files/
-      TO_EMAIL: "chaitan.purmessur@bdo.mu"
-      LOG_PATH: /src/logs/
-
-    networks:
-      - bdo
-
-networks:
-  bdo:
-    external: true
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDISCLOUD_URL: redis://:@redis:6379
+    restart: always
+volumes:
+  mssql_data:
+  redis_data:
