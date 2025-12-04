@@ -310,13 +310,14 @@ function userrolesbyorg(req, res) {
 }
 // getEncryptedPassword = function(password, salt) {
 function getEncryptedPassword(password, salt2) {
-  var salt = "";
-  salt = salt.replace("$", "");
-  var sum = require("crypto")
-    .createHash("sha512")
-    .update(password + salt)
-    .digest("hex");
-  return "$6$" + salt + "$" + sum;
+  // var salt = "";
+  // salt = salt.replace("$", "");
+  // var sum = require("crypto")
+  //   .createHash("sha512")
+  //   .update(password + salt)
+  //   .digest("hex");
+  // return "$6$" + salt + "$" + sum;
+  return password;
 }
 function listusers(req, res, product, statementName) {
   var products = [];
